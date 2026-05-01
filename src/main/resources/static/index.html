@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スケジュールアプリ</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #2d3748; min-height: 100vh; }
+
+    header {
+      background: #4f46e5;
+      color: white;
+      padding: 1.2rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.5rem; }
+    header .today { font-size: 0.9rem; opacity: 0.85; }
+
+    .container { max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+
+    /* Add form card */
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      margin-bottom: 1.5rem;
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 1rem; color: #4f46e5; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { font-size: 0.8rem; font-weight: 600; color: #718096; display: block; margin-bottom: 3px; }
+    input, textarea {
+      width: 100%; padding: 0.5rem 0.75rem;
+      border: 1px solid #e2e8f0; border-radius: 8px;
+      font-size: 0.95rem; outline: none;
+      transition: border-color .2s;
+    }
+    input:focus, textarea:focus { border-color: #4f46e5; }
+    textarea { resize: vertical; min-height: 60px; }
+    .btn-add {
+      margin-top: 0.75rem;
+      background: #4f46e5; color: white;
+      border: none; border-radius: 8px;
+      padding: 0.6rem 1.5rem;
+      font-size: 0.95rem; cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-add:hover { background: #4338ca; }
+
+    /* Schedule list */
+    .section-title {
+      font-size: 1rem; font-weight: 700;
+      color: #4a5568; margin-bottom: 0.75rem;
+    }
+    .schedule-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .schedule-item {
+      background: white;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      border-left: 4px solid #4f46e5;
+      transition: box-shadow .2s;
+    }
+    .schedule-item:hover { box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+    .schedule-item.today-item { border-left-color: #10b981; }
+
+    .item-date {
+      min-width: 60px;
+      text-align: center;
+      background: #f0f4f8;
+      border-radius: 8px;
+      padding: 0.4rem;
+    }
+    .item-date .month { font-size: 0.7rem; color: #718096; text-transform: uppercase; }
+    .item-date .day { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+    .item-date .weekday { font-size: 0.7rem; color: #a0aec0; }
+
+    .item-body { flex: 1; }
+    .item-title { font-size: 1rem; font-weight: 600; }
+    .item-time { font-size: 0.8rem; color: #718096; margin: 2px 0; }
+    .item-desc { font-size: 0.85rem; color: #4a5568; margin-top: 4px; }
+
+    .btn-delete {
+      background: none; border: none; cursor: pointer;
+      color: #cbd5e0; font-size: 1.1rem; padding: 0.2rem 0.4rem;
+      border-radius: 6px; transition: color .2s, background .2s;
+    }
+    .btn-delete:hover { color: #e53e3e; background: #fff5f5; }
+
+    .empty { text-align: center; color: #a0aec0; padding: 2rem 0; }
+
+    .today-badge {
+      display: inline-block;
+      background: #10b981;
+      color: white;
+      font-size: 0.65rem;
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📅 スケジュールアプリ</h1>
+  <span class="today" id="headerDate"></span>
+</header>
+
+<div class="container">
+
+  <!-- 追加フォーム -->
+  <div class="card">
+    <h2>＋ 新しいスケジュールを追加</h2>
+    <div class="form-grid">
+      <div class="full">
+        <label>タイトル *</label>
+        <input id="f-title" type="text" placeholder="例: 会議、勉強会...">
+      </div>
+      <div>
+        <label>日付 *</label>
+        <input id="f-date" type="date">
+      </div>
+      <div>
+        <label>開始時刻</label>
+        <input id="f-start" type="time">
+      </div>
+      <div>
+        <label>終了時刻</label>
+        <input id="f-end" type="time">
+      </div>
+      <div class="full">
+        <label>メモ</label>
+        <textarea id="f-desc" placeholder="詳細メモ（任意）"></textarea>
+      </div>
+    </div>
+    <button class="btn-add" onclick="addSchedule()">追加する</button>
+  </div>
+
+  <!-- 一覧 -->
+  <div class="section-title">スケジュール一覧</div>
+  <div class="schedule-list" id="list">
+    <div class="empty">読み込み中...</div>
+  </div>
+
+</div>
+
+<script>
+  const MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const WEEKDAYS = ['日','月','火','水','木','金','土'];
+  const today = new Date().toISOString().slice(0,10);
+
+  // ヘッダーに今日の日付
+  document.getElementById('headerDate').textContent =
+    new Date().toLocaleDateString('ja-JP', {year:'numeric', month:'long', day:'numeric', weekday:'long'});
+
+  // 日付フィールドのデフォルト値を今日に
+  document.getElementById('f-date').value = today;
+
+  async function loadSchedules() {
+    const res = await fetch('/api/schedules');
+    const data = await res.json();
+    renderList(data);
+  }
+
+  function renderList(items) {
+    const list = document.getElementById('list');
+    if (items.length === 0) {
+      list.innerHTML = '<div class="empty">スケジュールはありません</div>';
+      return;
+    }
+    list.innerHTML = items.map(s => {
+      const d = new Date(s.scheduledDate + 'T00:00');
+      const isToday = s.scheduledDate === today;
+      const timeStr = s.startTime
+        ? s.startTime.slice(0,5) + (s.endTime ? ' 〜 ' + s.endTime.slice(0,5) : '')
+        : '終日';
+      return `
+        <div class="schedule-item ${isToday ? 'today-item' : ''}">
+          <div class="item-date">
+            <div class="month">${MONTHS[d.getMonth()]}</div>
+            <div class="day">${d.getDate()}</div>
+            <div class="weekday">${WEEKDAYS[d.getDay()]}曜</div>
+          </div>
+          <div class="item-body">
+            <div class="item-title">
+              ${escHtml(s.title)}
+              ${isToday ? '<span class="today-badge">今日</span>' : ''}
+            </div>
+            <div class="item-time">🕐 ${timeStr}</div>
+            ${s.description ? `<div class="item-desc">${escHtml(s.description)}</div>` : ''}
+          </div>
+          <button class="btn-delete" onclick="deleteSchedule(${s.id})" title="削除">✕</button>
+        </div>`;
+    }).join('');
+  }
+
+  async function addSchedule() {
+    const title = document.getElementById('f-title').value.trim();
+    const date  = document.getElementById('f-date').value;
+    const start = document.getElementById('f-start').value || null;
+    const end   = document.getElementById('f-end').value || null;
+    const desc  = document.getElementById('f-desc').value.trim() || null;
+
+    if (!title || !date) {
+      alert('タイトルと日付は必須です');
+      return;
+    }
+
+    await fetch('/api/schedules', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        title,
+        description: desc,
+        scheduledDate: date,
+        startTime: start,
+        endTime: end
+      })
+    });
+
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-start').value = '';
+    document.getElementById('f-end').value = '';
+    document.getElementById('f-desc').value = '';
+    loadSchedules();
+  }
+
+  async function deleteSchedule(id) {
+    if (!confirm('このスケジュールを削除しますか？')) return;
+    await fetch(`/api/schedules/${id}`, { method: 'DELETE' });
+    loadSchedules();
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  loadSchedules();
+</script>
+</body>
+</html>

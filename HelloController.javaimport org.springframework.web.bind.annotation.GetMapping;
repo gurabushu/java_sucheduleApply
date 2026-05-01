@@ -1,0 +1,15 @@
+package com.example.demo;
+
+import org.springframework.webbind.annotation.GetMapping;
+import org.springframework.webbind.annotation.RestController;
+
+@RestController
+public class HelloController {
+
+@GetMapping("/")
+public String hello(){
+return "Hello Spring Boot";
+}
+}
+
+
